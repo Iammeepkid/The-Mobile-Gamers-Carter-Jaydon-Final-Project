@@ -1,0 +1,443 @@
+//game control
+let serial; //Serial port library
+let portName = '/dev/tty.usbmodem1301'; //Name of Port
+let stage = 0; //keeps track of which function to run
+
+//player
+let player
+let p1X = 200; //p1 for player 1
+let p1Y = 675;
+let pWidth = 75;
+let pHeight = 125;
+//movement code
+let movingRight = true;
+let movingLeft = false;
+let LookingRight = true;
+let LookingLeft = false;
+
+//player jumping
+let pjumpX = 300; //p1 for player 1
+let pjumpY = 675;
+let pjumpWidth = 75;
+let pjumpHeight = 125;
+
+
+//platforms (rocks)
+let r1X = 110; //position of platforms
+let r1Y = 572;
+let rWidth = 100;
+let rHeight = 75;
+
+//platforms (rocks)
+let r2X = 410; //position of platforms
+let r2Y = 462;
+let r2Width = 100;
+let r2Height = 75;
+
+//platforms (rocks)
+let r3X = 110; //position of platforms
+let r3Y = 282;
+let r3Width = 100;
+let r3Height = 75;
+
+//platforms (rocks)
+let r4X = 530; //position of platforms
+let r4Y = 182;
+let r4Width = 100;
+let r4Height = 75;
+
+
+
+//gravity
+let jump = false; //to jump or not to jump
+let direction = 1; //gravity for y axis
+let velocity = 3; //speed of player
+let jumpPower = 18; //strength of player jumping
+let fallingSpeed = 10; //equal to velocity
+let minHeight = 675; //height of ground
+let maxHeight = 50; //height of sky
+let jumpCounter = 0; //keeps track of jump amount
+
+//images
+let artL;
+let artR;
+let runL;
+let runR;
+let platform;
+let landscape; //background
+let artjumpL;
+let artjumpR;
+    
+//setup
+function setup() {
+    createCanvas(600, 750);
+  rectMode(CENTER);
+  textAlign(CENTER);
+  imageMode(CENTER);
+  
+  
+  
+  //Connect to serial stuff
+  serial = new p5.SerialPort();
+  // get a list of all connected serial devices
+  serial.list();
+  // serial port to use - you'll need to change this
+  serial.open('/dev/tty.usbmodem1301');
+  // callback for when the sketchs connects to the server
+  serial.on('connected', serverConnected);
+  // callback to print the list of serial devices
+  serial.on('list', gotList);
+  // what to do when we get serial data
+  serial.on('data', gotData);
+  // what to do when there's an error
+  serial.on('error', gotError);
+  // when to do when the serial port opens
+  serial.on('open', gotOpen);
+  // what to do when the port closes
+  serial.on('close', gotClose);
+
+} //end of setup
+
+
+function serverConnected() {
+  console.log("Connected to Server");
+}
+
+// list the ports
+function gotList(thelist) {
+  console.log("List of Serial Ports:");
+
+  for (let i = 0; i < thelist.length; i++) {
+    console.log(i + " " + thelist[i]);
+  }
+}
+
+function gotOpen() {
+  console.log("Serial Port is Open");
+}
+
+function gotClose() {
+  console.log("Serial Port is Closed");
+  latestData = "Serial Port is Closed";
+}
+
+function gotError(theerror) {
+  console.log(theerror);
+}
+
+// when data is received in the serial buffer
+
+function gotData() {
+  let currentString = serial.readLine(); // store the data in a variable
+  trim(currentString); // get rid of whitespace
+  if (!currentString) return; // if there's nothing in there, ignore it
+  console.log(currentString); // print it out
+  latestData = currentString; // save it to the global variable
+}
+
+//draw
+function draw() {
+//call functions
+  keyPressed();
+  gravity();
+  
+
+console.log(p1Y)
+  
+  
+  if(stage == 0) {
+    level1();
+    
+  }//end = 0
+  
+    if(stage == 1){
+    level2();
+  }
+  
+    if(stage == 2){
+    level3();
+  }
+
+  
+} //end of draw
+
+//level1
+function level1(){
+  //appearance of level1
+  //background(250); //white
+  image(landscape,width/2,height/2,width,height)
+  
+//window frame  
+  noFill();
+  stroke(0);
+  strokeWeight(10);
+  rect(width/2, height/2, width, height);
+  
+//draw platform
+  stroke(0);
+  strokeWeight(3);
+  fill(255,100,0);
+  //rect(r1X,r1Y,rWidth,rHeight); //used for testing rock heights
+  image(platform,r1X,r1Y,rWidth,rHeight);
+  
+//draw platform
+  stroke(0);
+  strokeWeight(3);
+  fill(255,100,0);
+  //rect(r2X,r2Y,r2Width,r2Height); //used for testing rock heights
+  image(platform,r2X,r2Y,r2Width,r2Height);
+  
+//draw platform
+  stroke(0);
+  strokeWeight(3);
+  fill(255,100,0);
+  //rect(r3X,r3Y,r3Width,r3Height); //used for testing rock heights
+  image(platform,r3X,r3Y,r3Width,r3Height);
+  
+//draw platform
+  stroke(0);
+  strokeWeight(3);
+  fill(255,100,0);
+  //rect(r4X,r4Y,r4Width,r4Height); //used for testing rock heights
+  image(platform,r4X,r4Y,r4Width,r4Height);
+  
+//draw player
+  //rect(p1X,p1Y,pWidth,pHeight)
+  //player = image(artL,p1X,p1Y,pWidth,pHeight);
+  player1();//draw player function
+  
+//draw player
+    //stroke(0);
+    //fill(150);
+  //rect(pjumpX,pjumpY,pjumpWidth,pjumpHeight)
+  //image(artjump,pjumpX,pjumpY,pjumpWidth,pjumpHeight);
+  
+  
+//collisions
+  if(p1X >= r1X-rWidth/2 && p1X <= r1X+rWidth/2 && p1Y+65 >= r1Y-rHeight/2 && p1Y+65 <= r1Y+rHeight/2 && jump == false){
+    p1Y = p1Y;//dont fall
+    velocity = 0; //no speed because not falling
+    jumpCounter = 0; //allows jumping again
+  }//end if on platform
+  
+//collisions
+  if(p1X >= r2X-r2Width/2 && p1X <= r2X+r2Width/2 && p1Y+65 >= r2Y-r2Height/2 && p1Y+65 <= r2Y+r2Height/2 && jump == false){
+    p1Y = p1Y;//dont fall
+    velocity = 0; //no speed because not falling
+    jumpCounter = 0; //allows jumping again
+  }//end if on platform
+  
+//collisions
+  if(p1X >= r3X-r3Width/2 && p1X <= r3X+r3Width/2 && p1Y+65 >= r3Y-r3Height/2 && p1Y+65 <= r3Y+r3Height/2 && jump == false){
+    p1Y = p1Y;//dont fall
+    velocity = 0; //no speed because not falling
+    jumpCounter = 0; //allows jumping again
+  }//end if on platform
+  
+//collisions
+  if(p1X >= r4X-r4Width/2 && p1X <= r4X+r4Width/2 && p1Y+65 >= r4Y-r4Height/2 && p1Y+65 <= r4Y+r4Height/2 && jump == false){
+    p1Y = p1Y;//dont fall
+    velocity = 0; //no speed because not falling
+    jumpCounter = 0; //allows jumping again
+  }//end if on platform  
+ 
+  if(p1Y <= 87){
+    stage = 0
+    
+  if(p1Y >= 85){
+    stage = 1
+  }
+  }
+  if(stage == 1){
+    p1Y = 675
+  }
+
+}//end level1
+
+function level2(){
+  
+    image(space,width/2,height/2,width,height)
+     noFill();
+  stroke(0);
+  strokeWeight(10);
+  rect(width/2, height/2, width, height);
+  
+//draw platform
+  stroke(0);
+  strokeWeight(3);
+  fill(255,100,0);
+  //rect(r1X,r1Y,rWidth,rHeight); //used for testing rock heights
+  image(platform2,r1X,r1Y,rWidth,rHeight);
+  
+//draw platform
+  stroke(0);
+  strokeWeight(3);
+  fill(255,100,0);
+  //rect(r2X,r2Y,r2Width,r2Height); //used for testing rock heights
+  image(platform2,r2X,r2Y,r2Width,r2Height);
+  
+//draw platform
+  stroke(0);
+  strokeWeight(3);
+  fill(255,100,0);
+  //rect(r3X,r3Y,r3Width,r3Height); //used for testing rock heights
+  image(platform2,r3X,r3Y,r3Width,r3Height);
+  
+//draw platform
+  stroke(0);
+  strokeWeight(3);
+  fill(255,100,0);
+  //rect(r4X,r4Y,r4Width,r4Height); //used for testing rock heights
+  image(platform2,r4X,r4Y,r4Width,r4Height);
+  
+  
+//draw player
+  //rect(p1X,p1Y,pWidth,pHeight)
+  //player = image(artL,p1X,p1Y,pWidth,pHeight);
+  player1();//draw player function
+  
+//draw player
+    //stroke(0);
+    //fill(150);
+  //rect(pjumpX,pjumpY,pjumpWidth,pjumpHeight)
+  //image(artjump,pjumpX,pjumpY,pjumpWidth,pjumpHeight);
+  
+  
+//collisions
+  if(p1X >= r1X-rWidth/2 && p1X <= r1X+rWidth/2 && p1Y+65 >= r1Y-rHeight/2 && p1Y+65 <= r1Y+rHeight/2 && jump == false){
+    p1Y = p1Y;//dont fall
+    velocity = 0; //no speed because not falling
+    jumpCounter = 0; //allows jumping again
+  }//end if on platform
+  
+//collisions
+  if(p1X >= r2X-r2Width/2 && p1X <= r2X+r2Width/2 && p1Y+65 >= r2Y-r2Height/2 && p1Y+65 <= r2Y+r2Height/2 && jump == false){
+    p1Y = p1Y;//dont fall
+    velocity = 0; //no speed because not falling
+    jumpCounter = 0; //allows jumping again
+  }//end if on platform
+  
+//collisions
+  if(p1X >= r3X-r3Width/2 && p1X <= r3X+r3Width/2 && p1Y+65 >= r3Y-r3Height/2 && p1Y+65 <= r3Y+r3Height/2 && jump == false){
+    p1Y = p1Y;//dont fall
+    velocity = 0; //no speed because not falling
+    jumpCounter = 0; //allows jumping again
+  }//end if on platform
+  
+//collisions
+  if(p1X >= r4X-r4Width/2 && p1X <= r4X+r4Width/2 && p1Y+65 >= r4Y-r4Height/2 && p1Y+65 <= r4Y+r4Height/2 && jump == false){
+    p1Y = p1Y;//dont fall
+    velocity = 0; //no speed because not falling
+    jumpCounter = 0; //allows jumping again
+  }//end if on platform  
+  
+}//close level2
+
+//gravity
+function gravity(){
+  
+  if(p1Y >= minHeight && jump == false){
+    //to stop falling below ground
+    p1Y = p1Y;
+    jumpCounter = 0; //reset jump counter when landing
+  } //close on ground
+  else{
+  p1Y = p1Y + (direction*velocity); //code that makes gravity
+  }//else fall
+  
+  
+  if(jump == true){
+    if(p1Y <= maxHeight || jumpCounter >= jumpPower){
+      if(p1Y >= minHeight){
+        p1Y = minHeight;
+      }//end at min height
+      else{
+      velocity = fallingSpeed; //fall at max
+      }//end not at min
+    }//end at max
+    else{
+    velocity = -jumpPower; //jumping
+      jumpCounter = jumpCounter+1; //add to jump counter
+    }//end not at max
+  }//end jump
+  else{
+    velocity = fallingSpeed;
+  }//end not jumping
+  
+  
+}//end gravity
+
+////player1
+function player1(){
+  //image(artL,p1X,p1Y,pWidth,pHeight); //left idle pose
+  
+  if(movingRight == true){//running to the right
+    movingLeft = false;
+      image(runR, p1X, p1Y, pWidth, pHeight);
+    //close step
+  }//close running right
+  
+  if(movingLeft == true){//running to the left
+    movingRight = false;
+      image(runL, p1X, p1Y, pWidth, pHeight);
+    //close step
+  }//close running left
+  
+  if(movingRight == false && movingLeft == false && jump == false){//not running and not jumping
+    image(artR, p1X, p1Y, pWidth, pHeight);
+  }//close not running and not jumping
+  else if(movingRight == true && movingLeft == false && jump == true){//jumping
+    image(artjumpR, p1X, p1Y, pWidth, pHeight);//jump
+  }
+  
+  if(movingRight == false && movingLeft == false && jump == true){
+    image(artjumpR, p1X, p1Y, pWidth, pHeight);
+  }
+  
+}//close player1
+
+
+//keypressed
+function keyPressed(){
+  if(keyIsDown(LEFT_ARROW) === true){
+    p1X = p1X-5; //move left
+    movingLeft = true;
+  }//end left
+  else{
+    movingLeft = false;
+  }//close else not left
+  
+  if(keyIsDown(RIGHT_ARROW) === true){
+    p1X = p1X+5; //move right
+    movingRight = true;
+  }//end right
+  else{
+    movingRight = false;
+  }//close else not right
+
+///jump
+  if(keyIsDown(UP_ARROW) === true){
+    jump = true; //jump
+  }//up arrow pressed
+  else{
+    jump = false;
+  }//end up
+  
+}//end keypressed
+
+
+//preload
+function preload(){
+  artL = loadImage('idle left.png');
+  artR = loadImage('idle right.png');
+  runL = loadImage('run.gif');
+  runR = loadImage('run right.gif');
+  platform = loadImage('platform.png');
+  landscape = loadImage('background.png');
+  space = loadImage('Space.PNG')
+  platform2 = loadImage('platform2.PNG')
+  artjumpL = loadImage('jumping falling left.png')
+  artjumpR = loadImage('jumping falling right.png');
+  
+}//end preload
+
